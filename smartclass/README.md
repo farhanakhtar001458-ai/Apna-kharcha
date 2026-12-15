@@ -22,11 +22,31 @@ npm start          # serves http://localhost:3200  (Node 18+, zero dependencies)
 Open it on a phone (or use the sandbox preview), then **Install app** from the browser
 menu — the service worker caches the whole shell so it keeps working offline.
 
+## Build & download
+
+```sh
+npm i --no-save esbuild jsdom   # dev-only tools (build + smoke tests)
+npm run build                   # → dist/ production build
+```
+
+`npm run build` bundles `src/` with esbuild, rewrites the shell to relative paths,
+generates a bundle-aware service worker, inlines everything into
+`dist/smart-class-standalone.html` (one file you can double-click) and packs
+`dist/smart-class.zip`. The server then exposes:
+
+| Route | Result |
+| --- | --- |
+| `/download` | `smart-class.zip` as a file attachment |
+| `/download/single` | `smart-class-standalone.html` as a file attachment |
+| `/dist/` | the production build served live |
+| `/download/status` | `{ built, zip, sizes }` JSON |
+
 ```sh
 npm test           # 33 unit tests for the schedule engine (node --test)
 npm run check      # syntax check of every module
 npm run icons      # regenerate the PWA PNG icons (pure-node PNG encoder)
-npm i --no-save jsdom && npm run smoke   # 36-check DOM smoke test of the live UI
+npm run smoke      # 36-check DOM smoke test of the source app   (needs jsdom)
+npm run smoke:dist # 6-check boot test of the production bundle  (needs jsdom)
 ```
 
 ## What's inside
@@ -93,7 +113,11 @@ smartclass/
 ├── test/engine.test.js     # 33 unit tests (node --test)
 ├── scripts/
 │   ├── make-icons.mjs      # dependency-free PNG icon renderer
-│   └── smoke.mjs           # jsdom end-to-end smoke test (dev only)
+│   ├── build.mjs           # production build → dist/ (esbuild)
+│   ├── smoke.mjs           # jsdom smoke test of the source app (dev only)
+│   └── smoke-dist.mjs      # jsdom boot test of the built bundle (dev only)
+├── dist/                   # generated build (git-ignored): index.html, app.js,
+│                           #   standalone HTML, smart-class.zip
 └── server.mjs              # zero-dependency static server (0.0.0.0:3200)
 ```
 

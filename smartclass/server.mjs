@@ -51,11 +51,19 @@ async function serve(req, res, pathname) {
   try { rel = decodeURIComponent(pathname); } catch { return json(res, 400, { error: 'Bad path' }); }
   if (rel.includes('\0')) return json(res, 400, { error: 'Bad path' });
   if (rel === '/' || rel === '') rel = '/index.html';
-  const target = path.resolve(ROOT, '.' + rel);
+  let target = path.resolve(ROOT, '.' + rel);
   if (target !== ROOT && !target.startsWith(ROOT + path.sep)) return json(res, 403, { error: 'Forbidden' });
   let stat;
   try { stat = await fsp.stat(target); } catch { return json(res, 404, { error: 'Not found' }); }
-  if (stat.isDirectory() || !stat.isFile()) return json(res, 404, { error: 'Not found' });
+  if (stat.isDirectory()) {
+    // allow /dist/ style folders that ship their own index.html
+    const idx = path.join(target, 'index.html');
+    try {
+      const s2 = await fsp.stat(idx);
+      if (s2.isFile()) { stat = s2; target = idx; } else return json(res, 404, { error: 'Not found' });
+    } catch { return json(res, 404, { error: 'Not found' }); }
+  }
+  if (!stat.isFile()) return json(res, 404, { error: 'Not found' });
   const ext = path.extname(target).toLowerCase();
   const headers = { ...HEADERS };
   delete headers['Service-Worker-Allowed'];
@@ -69,13 +77,54 @@ async function serve(req, res, pathname) {
   fs.createReadStream(target).pipe(res);
 }
 
+/* ----------------------- build downloads (attachment) ---------------------- */
+
+const DIST = path.join(ROOT, 'dist');
+
+function sendAttachment(res, filePath, downloadName) {
+  fs.stat(filePath, (err, stat) => {
+    if (err || !stat.isFile()) {
+      return json(res, 404, {
+        error: 'Build not found',
+        hint: 'Run `npm run build` inside smartclass/ first, then retry the download.',
+      });
+    }
+    res.writeHead(200, {
+      'Content-Type': downloadName.endsWith('.zip') ? 'application/zip' : 'text/html; charset=utf-8',
+      'Content-Length': stat.size,
+      'Content-Disposition': `attachment; filename="${downloadName}"`,
+      'Cache-Control': 'no-cache',
+      ...HEADERS,
+    });
+    fs.createReadStream(filePath).pipe(res);
+  });
+}
+
 const server = http.createServer(async (req, res) => {
   let pathname;
   try { pathname = new URL(req.url, `http://${req.headers.host || 'localhost'}`).pathname; }
   catch { return json(res, 400, { error: 'Bad request' }); }
   try {
     if (pathname === '/api/health') return json(res, 200, { ok: true, service: 'smart-class', version: '1.0.0' });
-    if (pathname.startsWith('/api/')) return json(res, 404, { error: 'Unknown API route' });
+    if (pathname === '/download') {
+      return sendAttachment(res, path.join(DIST, 'smart-class.zip'), 'smart-class.zip');
+    }
+    if (pathname === '/download/single') {
+      return sendAttachment(res, path.join(DIST, 'smart-class-standalone.html'), 'smart-class-standalone.html');
+    }
+    if (pathname === '/download/status') {
+      const zip = path.join(DIST, 'smart-class.zip');
+      const single = path.join(DIST, 'smart-class-standalone.html');
+      const size = (p) => { try { return fs.statSync(p).size; } catch { return null; } };
+      return json(res, 200, {
+        built: size(zip) != null,
+        zip: { url: '/download', bytes: size(zip) },
+        single: { url: '/download/single', bytes: size(single) },
+      });
+    }
+    if (pathname.startsWith('/api/') || pathname.startsWith('/download')) {
+      return json(res, 404, { error: 'Unknown route' });
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Method not allowed' });
     return await serve(req, res, pathname);
   } catch {

@@ -99,8 +99,8 @@ self.addEventListener('message', (event) => {
     self.registration.showNotification(data.title, {
       body: data.body || '',
       tag: data.tag || 'smartclass',
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
+      icon: 'icons/icon-192.png',
+      badge: 'icons/icon-192.png',
       renotify: false,
     }).catch(() => undefined)
   );

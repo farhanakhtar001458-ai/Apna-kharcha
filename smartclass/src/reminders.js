@@ -69,7 +69,8 @@ export class ReminderEngine {
   async registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return null;
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      // Relative paths so the same bundle works at the site root and inside /dist.
+      const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
       this.swRegistration = reg;
       return reg;
     } catch (err) {
@@ -177,13 +178,16 @@ export class ReminderEngine {
       renotify: false,
     };
     let delivered = false;
+    const iconUrl = typeof document !== 'undefined'
+      ? new URL('icons/icon-192.png', document.baseURI).href
+      : '/icons/icon-192.png';
     try {
       if (this.permission === 'granted') {
         if (this.swRegistration) {
-          await this.swRegistration.showNotification(item.title, opts);
+          await this.swRegistration.showNotification(item.title, { ...opts, icon: iconUrl, badge: iconUrl });
           delivered = true;
         } else if (typeof Notification !== 'undefined') {
-          new Notification(item.title, opts);
+          new Notification(item.title, { ...opts, icon: iconUrl, badge: iconUrl });
           delivered = true;
         }
       }
