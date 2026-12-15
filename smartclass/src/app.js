@@ -61,6 +61,7 @@ const ui = {
   dataVersion: 0,
 };
 let lastStructSig = '';
+let lastTickMinute = -1;
 let switching = false;
 
 const reminders = new ReminderEngine({
@@ -96,15 +97,29 @@ themeMQ.addEventListener?.('change', () => { if (store.theme === 'auto') applyTh
 
 /* ------------------------------- clock chrome ----------------------------- */
 
+/* --------------------------------------------------------------------------
+   Isolated live clock — a memoized leaf updater.  It runs on its own 1 Hz
+   loop and touches ONLY #greeting / #dateLine / #clockTime (each write
+   guarded by a string compare), so the dashboard, countdown cards and class
+   list are never re-rendered by the ticking clock.
+   -------------------------------------------------------------------------- */
+let clockDateKey = '';
+let clockDateStr = '';
 function updateClockChrome() {
   const now = new Date();
   const g = E.greetingFor(now);
   const gEl = $('#greeting');
   if (gEl && gEl.textContent !== g) gEl.textContent = g;
 
-  const dateStr = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  // Intl date formatting is memoized per calendar day; only the HH:MM:SS
+  // string below is built every second.
+  const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  if (dateKey !== clockDateKey) {
+    clockDateKey = dateKey;
+    clockDateStr = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
   const dEl = $('#dateLine');
-  if (dEl && dEl.textContent !== dateStr) dEl.textContent = dateStr;
+  if (dEl && dEl.textContent !== clockDateStr) dEl.textContent = clockDateStr;
 
   let h = now.getHours();
   const ap = h < 12 ? 'AM' : 'PM';
@@ -1207,12 +1222,19 @@ function structuralSig() {
 }
 
 function tick() {
-  updateClockChrome();
+  // The clock has its own leaf loop (init).  Every period in the timetable
+  // is HH:MM-granular, so dashboard state can only change when the minute
+  // changes — skip the snapshot + DOM work entirely otherwise.
+  const minute = new Date().getMinutes();
+  if (minute === lastTickMinute) return;
+  lastTickMinute = minute;
   const sig = structuralSig();
   if (sig !== lastStructSig) {
     lastStructSig = sig;
     renderScreen(ui.tab);
   } else {
+    // minute rolled over: refresh countdown ("Starts in X minutes"), status
+    // copy and row states without rebuilding the whole screen
     try { SCREENS[ui.tab].tick?.(); } catch (err) { console.error(err); }
   }
   updateAlertsDot();
@@ -1478,8 +1500,8 @@ function wireEvents() {
     announce(`Reminder set for ${new Date(at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`, 'ok');
   });
 
-  window.addEventListener('resize', moveTabIndicator);
-  window.addEventListener('focus', () => reminders.reschedule());
+  window.addEventListener('resize', moveTabIndicator, { passive: true });
+  window.addEventListener('focus', () => reminders.reschedule(), { passive: true });
 }
 
 /* ---------------------------------- init ---------------------------------- */
@@ -1503,6 +1525,9 @@ function init() {
     renderScreen(ui.tab);
   });
 
+  // 1 Hz clock loop — standalone and memoized (updateClockChrome).
+  setInterval(updateClockChrome, 1000);
+  // Minute-level dashboard sync (see tick()).
   setInterval(tick, 1000);
 }
 
