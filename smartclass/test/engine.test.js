@@ -38,6 +38,18 @@ test('fmtDuration and countdownText', () => {
   assert.equal(E.countdownText(0), 'now');
 });
 
+test('minutesUntil is the single countdown rounding rule', () => {
+  // below one hour: round UP (hero "37 MINUTES" === "Starts in 37 minutes")
+  assert.equal(E.minutesUntil(36 * 60000 + 20000), 37);
+  assert.equal(E.countdownText(36 * 60000 + 20000), 'in 37 minutes');
+  assert.equal(E.minutesUntil(60000), 1);
+  // from one hour: round DOWN so the h:mm display stays 1:59 → 1:00
+  assert.equal(E.minutesUntil(85 * 60000 + 20000), 85);
+  assert.equal(E.minutesUntil(3600e3), 60);
+  assert.equal(E.minutesUntil(0), 0);
+  assert.equal(E.minutesUntil(-5000), 0);
+});
+
 test('durationMin of a college period', () => {
   assert.equal(E.durationMin({ start: '11:00', end: '11:50' }), 50);
   assert.equal(E.durationMin({ start: '12:40', end: '13:20' }), 40);
@@ -201,6 +213,37 @@ test('lab sessions merge lab + contd slots into one practical', () => {
   assert.equal(mon[0].end, '12:40');
   assert.deepEqual(mon[0].subjects, ['PHY', 'BME']);
   assert.deepEqual(mon[0].groups.map((g) => g.batch), ['B1', 'B2']);
+});
+
+test('Tuesday practical reads as one 90-minute session, not two 45s', () => {
+  const tt = defaultTimetable();
+  const tue = E.labSessionsOfDay('tue', tt.tue);
+  assert.equal(tue.length, 1);
+  assert.equal(tue[0].start, '15:00');
+  assert.equal(tue[0].end, '16:30');
+  assert.equal(Math.round((tue[0].endMs - tue[0].startMs) / 60000), 90);
+
+  // before it opens: the hero's NEXT PRACTICAL resolves to the merged session
+  const before = snapAt(14, 20, 1);
+  assert.equal(before.next.type, 'lab');
+  const src = E.sessionForSlot(before, before.next);
+  assert.ok(src, 'raw lab slot resolves to its merged session');
+  assert.equal(src.start, '15:00');
+  assert.equal(src.end, '16:30');
+
+  // while it runs: status copy shows 3:00 PM – 4:30 PM, never 3:00 – 3:45
+  const mid = snapAt(15, 20, 1);
+  assert.equal(mid.state, 'current-lab');
+  assert.equal(mid.next.type, 'labContd');
+  const src2 = E.sessionForSlot(mid, mid.next);
+  assert.ok(src2, 'continuation slot maps to the same session');
+  assert.equal(src2.end, '16:30');
+  const copy = E.stateCopy(mid);
+  assert.match(copy.detail, /3:00 PM – 4:30 PM/);
+  assert.ok(!/3:00 PM – 3:45 PM/.test(copy.detail), 'never the raw half-slot');
+  // non-lab periods never resolve to a session
+  const mon8 = snapAt(8, 0);
+  assert.equal(E.sessionForSlot(mon8, mon8.next), null);
 });
 
 test('theory-only days report zero practicals', () => {

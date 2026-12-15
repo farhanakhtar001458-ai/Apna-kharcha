@@ -68,11 +68,24 @@ export function fmtDuration(minutes) {
   return rest ? `${hs} ${rest} minute${rest === 1 ? '' : 's'}` : hs;
 }
 
+/**
+ * Whole minutes for a gap — THE single rounding rule for every countdown
+ * surface (hero counter, its "Starts in" subtitle, status card, lab cards):
+ * round UP below one hour so the last minute never reads 0, round DOWN from
+ * one hour so the h:mm display (1:59 → 1:00) stays sane.  Because the hero
+ * derives its h:mm pair from this same value, the big number, the subtitle
+ * and every `countdownText` label can never disagree.
+ */
+export function minutesUntil(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return 0;
+  return ms < 3600e3 ? Math.ceil(ms / 60000) : Math.floor(ms / 60000);
+}
+
 /** Human countdown label for a millisecond gap. */
 export function countdownText(ms) {
   if (ms <= 0) return 'now';
-  const totalMin = Math.floor(ms / 60000);
-  if (totalMin < 1) return `in ${Math.max(1, Math.ceil(ms / 1000))} seconds`;
+  if (ms < 60000) return `in ${Math.max(1, Math.ceil(ms / 1000))} seconds`;
+  const totalMin = Math.max(1, minutesUntil(ms));
   if (totalMin < 60) return `in ${totalMin} minute${totalMin === 1 ? '' : 's'}`;
   return `in ${fmtDuration(totalMin)}`;
 }
@@ -183,6 +196,18 @@ function uniqueSubjects(groups) {
 }
 
 /**
+ * The merged practical session a raw lab / labContd slot belongs to (null for
+ * non-lab slots).  Every surface that shows a practical's timing (home hero,
+ * status card, lab cards, Labs screen) must resolve the session through this
+ * helper so `15:00–15:45 + 15:45–16:30` always reads as one 3:00–4:30 PM,
+ * 90-minute block instead of two 45-minute halves.
+ */
+export function sessionForSlot(snap, period) {
+  if (!snap || !period || (period.type !== 'lab' && period.type !== 'labContd')) return null;
+  return (snap.todayLabs || []).find((s) => s.slots.some((sl) => sl.id === period.id)) || null;
+}
+
+/**
  * Compute the complete live snapshot for one calendar day.
  *
  * state values:
@@ -277,16 +302,24 @@ export function stateCopy(snap) {
     case 'before-class': {
       const first = snap.periods[0]?.period;
       const leftMs = snap.firstStartMs != null ? Math.max(0, snap.firstStartMs - snap.date.getTime()) : 0;
-      const left = leftMs > 0 ? fmtDuration(Math.max(1, Math.round(leftMs / 60000))) : 'moments';
+      const left = leftMs > 0 ? fmtDuration(Math.max(1, minutesUntil(leftMs))) : 'moments';
       return { label: 'NEXT CLASS', detail: `${displayName(first)} starts ${left} from now.`, tone: 'next' };
     }
     case 'current-class':
-    case 'current-lab':
+    case 'current-lab': {
+      // A running practical shows its MERGED session (15:00–16:30), never the
+      // single raw slot (15:00–15:45) the timetable is stored as.
+      const session = sessionForSlot(snap, snap.current);
+      const range = session ? fmtRange(session) : fmtRange(snap.current);
+      const leftMs = session
+        ? Math.max(0, session.endMs - snap.date.getTime())
+        : snap.currentLeftMs;
       return {
         label: snap.state === 'current-lab' ? 'LAB IN PROGRESS' : 'CURRENT CLASS',
-        detail: `${displayName(snap.current)} · ${fmtRange(snap.current)}${snap.currentLeftMs != null ? ` · ${fmtDuration(Math.round(snap.currentLeftMs / 60000))} left` : ''}`,
+        detail: `${displayName(snap.current)} · ${range}${leftMs != null ? ` · ${fmtDuration(Math.max(1, minutesUntil(leftMs)))} left` : ''}`,
         tone: snap.state === 'current-lab' ? 'lab' : 'now',
       };
+    }
     case 'lunch':
       return { label: 'LUNCH BREAK', detail: 'Recharge — classes resume at 1:20 PM.', tone: 'lunch' };
     case 'upcoming-lab':

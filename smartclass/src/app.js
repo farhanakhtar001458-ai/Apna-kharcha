@@ -135,8 +135,11 @@ function statusTimeCopy(snap) {
   const now = snap.date.getTime();
   switch (snap.state) {
     case 'current-class':
-    case 'current-lab':
-      return snap.currentLeftMs != null ? `till ${E.fmtTime(snap.current.end)}` : '';
+    case 'current-lab': {
+      // Show the merged practical's end (4:30 PM), not the raw slot's (3:45 PM).
+      const session = E.sessionForSlot(snap, snap.current);
+      return snap.currentLeftMs != null ? `till ${E.fmtTime(session ? session.end : snap.current.end)}` : '';
+    }
     case 'lunch':
     case 'break':
     case 'before-class':
@@ -164,6 +167,14 @@ function heroMarkup(snap, now) {
     const p = snap.next;
     const ms = E.periodMs(snap.date, p);
     const lab = p.type === 'lab' || p.type === 'labContd';
+    // Practicals are stored as lab + labContd halves; always present the
+    // MERGED session so this card and "TODAY'S PRACTICAL" agree
+    // (3:00 PM – 4:30 PM · 90 min, never 3:00 – 3:45 · 45 min).
+    const session = lab ? E.sessionForSlot(snap, p) : null;
+    const ongoing = Boolean(session && now.getTime() >= session.startMs && now.getTime() < session.endMs);
+    const range = session ? E.fmtRange(session) : E.fmtRange(p);
+    const mins = session ? Math.round((session.endMs - session.startMs) / 60000) : E.durationMin(p);
+    const title = session ? `${session.subjects.join(' + ')} Laboratory` : E.periodTitle(p);
     const batches = p.groups && p.groups.length
       ? p.groups.map((g) => `<span class="meta-chip"><b>${esc(g.batch || '')}</b> ${esc(g.subject)}</span>`).join('')
       : '';
@@ -171,14 +182,14 @@ function heroMarkup(snap, now) {
     return `
       <div class="hero glass sheen glass-edge" id="heroCard">
         <div class="hero-orb"></div>
-        <div class="hero-kicker">${icon('clock')} ${lab ? 'NEXT PRACTICAL' : 'NEXT CLASS'}</div>
-        <div class="hero-title">${esc(E.periodTitle(p))}
-          <small>${DAY_LABELS[snap.dayKey]} · ${esc(E.fmtRange(p))}</small>
+        <div class="hero-kicker">${icon('clock')} ${ongoing ? 'PRACTICAL IN PROGRESS' : lab ? 'NEXT PRACTICAL' : 'NEXT CLASS'}</div>
+        <div class="hero-title">${esc(title)}
+          <small>${DAY_LABELS[snap.dayKey]} · ${esc(range)}</small>
         </div>
         <div class="hero-meta">
           ${badge(p.type)}
           ${fac}
-          <span class="meta-chip">${icon('zap')} ${E.durationMin(p)} min</span>
+          <span class="meta-chip">${icon('zap')} ${mins} min</span>
           ${batches}
         </div>
         <div class="countdown">
@@ -357,19 +368,28 @@ function tickHome() {
     }
   }
 
-  // countdown
+  // countdown — ONE gap, ONE rounding (E.minutesUntil) feeding the big
+  // number, its unit and the "Starts in …" subtitle, so they can never
+  // disagree (e.g. "37 MINUTES" vs "Starts in 36 minutes").
   const num = $('#cdNum');
   if (num && snap.next && snap.nextStartMs != null) {
-    const ms = Math.max(0, snap.nextStartMs - now.getTime());
+    // A practical counts down to its MERGED session (start before it opens,
+    // end while it runs) — the same source "TODAY'S PRACTICAL" renders.
+    const labNext = snap.next.type === 'lab' || snap.next.type === 'labContd';
+    const session = labNext ? E.sessionForSlot(snap, snap.next) : null;
+    const ongoing = Boolean(session && now.getTime() >= session.startMs && now.getTime() < session.endMs);
+    const targetMs = ongoing ? session.endMs : snap.nextStartMs;
+    const targetHm = ongoing ? session.end : snap.next.start;
+    const verb = ongoing ? 'Ends' : 'Starts';
+    const ms = Math.max(0, targetMs - now.getTime());
+    const mins = Math.max(1, E.minutesUntil(ms));
     let n; let u;
     if (ms >= 3600e3) {
-      const h = Math.floor(ms / 3600e3);
-      const m = Math.floor((ms % 3600e3) / 60000);
-      n = `${h}:${String(m).padStart(2, '0')}`;
+      n = `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`;
       u = 'hrs : min';
     } else {
-      n = String(Math.max(1, Math.ceil(ms / 60000)));
-      u = n === '1' ? 'minute' : 'minutes';
+      n = String(mins);
+      u = mins === 1 ? 'minute' : 'minutes';
     }
     if (num.textContent !== n) {
       num.textContent = n;
@@ -381,8 +401,8 @@ function tickHome() {
     if (unit && unit.textContent !== u) unit.textContent = u;
     const sub = $('#cdSub');
     const subText = ms >= 3600e3
-      ? `Starts ${E.fmtDuration(Math.round(ms / 60000))} from now · <strong>${esc(E.fmtTime(snap.next.start))}</strong>`
-      : `Starts in ${E.fmtDuration(Math.max(1, Math.round(ms / 60000)))} · <strong>${esc(E.fmtTime(snap.next.start))}</strong>`;
+      ? `${verb} ${E.fmtDuration(mins)} from now · <strong>${esc(E.fmtTime(targetHm))}</strong>`
+      : `${verb} in ${E.fmtDuration(mins)} · <strong>${esc(E.fmtTime(targetHm))}</strong>`;
     if (sub && sub.innerHTML !== subText) sub.innerHTML = subText;
   }
 
@@ -573,7 +593,7 @@ function renderLabs() {
     hero = labHeroMarkup({
       kicker: 'LAB IN PROGRESS',
       title: `${live.subjects.join(' + ')} Laboratory`,
-      time: `${E.fmtTime(live.start)} – ${E.fmtTime(live.end)} · ends in ${E.fmtDuration(Math.round((live.endMs - now.getTime()) / 60000))}`,
+      time: `${E.fmtTime(live.start)} – ${E.fmtTime(live.end)} · ends in ${E.fmtDuration(Math.max(1, E.minutesUntil(live.endMs - now.getTime())))}`,
       groups: live.groups,
       faculty: live.faculty,
     });

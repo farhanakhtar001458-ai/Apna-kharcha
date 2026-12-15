@@ -96,12 +96,15 @@ const js = fs.readFileSync(path.join(DIST, 'app.js'), 'utf8');
 const favicon = fs.readFileSync(path.join(ROOT, 'favicon.svg'), 'utf8');
 const faviconData = `data:image/svg+xml;base64,${Buffer.from(favicon).toString('base64')}`;
 
+// NOTE: replacements use functions — minified JS can contain literal `$&`
+// (esbuild names variables `$`), and a string replacement would interpret
+// `$&` as "the matched text" and re-inject the script tag into the output.
 let standalone = index
   .replace(/<link rel="manifest"[^>]*>\s*/g, '')
   .replace(/<link rel="apple-touch-icon"[^>]*>\s*/g, '')
-  .replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${faviconData}" />`)
-  .replace('<link rel="stylesheet" href="./styles.css" />', `<style>\n${css}\n</style>`)
-  .replace('<script src="./app.js" defer></script>', `<script>\n${js}\n</script>`);
+  .replace(/<link rel="icon"[^>]*>/, () => `<link rel="icon" href="${faviconData}" />`)
+  .replace('<link rel="stylesheet" href="./styles.css" />', () => `<style>\n${css}\n</style>`)
+  .replace('<script src="./app.js" defer></script>', () => `<script>\n${js}\n</script>`);
 if (standalone.includes('./app.js') || standalone.includes('./styles.css')) {
   throw new Error('standalone inline rewrite failed');
 }
