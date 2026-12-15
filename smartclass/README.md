@@ -57,7 +57,7 @@ deliveries become **real Android status-bar notifications** (POST_NOTIFICATIONS
 is requested on first launch; tapping one opens the app). State still lives in
 WebView `localStorage`, so the APK works fully offline.
 
-**Latest build:** <https://github.com/farhanakhtar001458-ai/Apna-kharcha/releases/tag/smartclass-v1.0>
+**Latest build:** <https://github.com/farhanakhtar001458-ai/Apna-kharcha/releases/tag/smartclass-v1.0.0>
 — `smart-class-v1.0.0.apk`, `smart-class.zip` and `smart-class-standalone.html`
 are attached to every green run of the workflow.
 
