@@ -15,6 +15,14 @@ Apna Hisab is a single-device, completely offline roommate expense tracker built
 > engine (spin, friction, cushions, pockets, anti-tunnelling) and a full match
 > rules state machine. **No AI opponent.** Quick start: `cd carrom && npm start`
 > then open `http://localhost:3100`. Zero dependencies, Node 18+.
+>
+> **Also new:** [`smartclass/`](smartclass/README.md) contains **Smart Class**, an
+> Android-first Smart College Timetable & Reminder companion with an Apple-inspired
+> Liquid Glass UI: live today dashboard, weekly Mon–Fri timetable, intelligent lab /
+> batch detection, a real 30/15/5/start-time notification engine with a Notification
+> Center, holiday mode, a full timetable editor and an offline PWA shell.
+> Quick start: `cd smartclass && npm start` then open `http://localhost:3200`.
+> Zero dependencies, Node 18+ (`npm test` runs the schedule-engine unit tests).
 
 ## Requirements
 

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#070b18" />
+  <meta name="description" content="Smart Class — Liquid Glass college timetable, laboratory tracker and intelligent class reminders." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Smart Class — Timetable &amp; Reminders</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- ===================== inline icon sprite ===================== -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 20v-6h5v6" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8.5" cy="14" r="1.2" fill="currentColor"/><circle cx="12.5" cy="14" r="1.2" fill="currentColor"/><circle cx="16" cy="14" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 3.5h4M10.8 3.5v6L5.6 17.6A2.4 2.4 0 0 0 7.7 21h8.6a2.4 2.4 0 0 0 2.1-3.4L13.2 9.5v-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.6 14.5h8.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="10.5" cy="17" r="1" fill="currentColor"/><circle cx="13.8" cy="18.2" r=".8" fill="currentColor"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 1 1 12 0c0 4 1.4 5.3 2 6H4c.6-.7 2-2 2-6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 6.5h14M5 12h14M5 17.5h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="6.5" r="2.1" fill="currentColor" fill-opacity=".9"/><circle cx="15" cy="12" r="2.1" fill="currentColor" fill-opacity=".9"/><circle cx="8" cy="17.5" r="2.1" fill="currentColor" fill-opacity=".9"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron-r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron-d" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7m-7.5 0 .8 12.2a1.5 1.5 0 0 0 1.5 1.3h6.4a1.5 1.5 0 0 0 1.5-1.3L17.5 7M10.5 11v6M13.5 11v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20.2h4.2L20 8.4a2.1 2.1 0 0 0-3-3L5.2 17.2 4 20.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m14.5 7 3 3" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5c.7 4.4 2.3 6 6.7 6.7-4.4.7-6 2.3-6.7 6.7-.7-4.4-2.3-6-6.7-6.7 4.4-.7 6-2.3 6.7-6.7Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M19 16.5c.3 1.8 1 2.4 2.7 2.7-1.8.3-2.4 1-2.7 2.7-.3-1.8-1-2.4-2.7-2.7 1.8-.3 2.4-1 2.7-2.7Z" fill="currentColor"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5 21 19.5H3L12 4.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 10v4.2M12 16.8v.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M16 6.2a3.2 3.2 0 0 1 0 6.1M17.2 14.6a5.5 5.5 0 0 1 3.3 4.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.5 5.5A2 2 0 0 1 6.5 3.5H19v14H6.5a2 2 0 0 0-2 2v-14Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M4.5 17.5a2 2 0 0 1 2-2H19v3.5H6.5a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M5 8.5h11v6a4.5 4.5 0 0 1-9 0v-6Zm11 1.5h1.8a2.2 2.2 0 0 1 0 4.4H16M4 20.5h13M8 5.5c0-1 .8-1.3.8-2.3M11.5 5.5c0-1 .8-1.3.8-2.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5V9H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6l-7-2.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2.2 2.2L15.5 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-vacation" viewBox="0 0 24 24"><path d="M12 3.5c4.7 0 8.5 3.4 8.5 7.5S16.7 19 12 19s-8.5-3.9-8.5-8S7.3 3.5 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 13.5c1-1.6 2.2-2.4 3.5-2.4s2.5.8 3.5 2.4M9 9h.01M15 9h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="m13.5 2.5-9 12h6.5l-1 7 9-12h-6.5l1-7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.5M12 7.8h.01" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-grad" viewBox="0 0 24 24"><path d="M12 4.5 2.5 9 12 13.5 21.5 9 12 4.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.5 11.5v4.2c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-4.2M21.5 9v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <!-- ===================== animated background scene ===================== -->
+  <div class="scene" aria-hidden="true">
+    <div class="aurora aurora-a"></div>
+    <div class="aurora aurora-b"></div>
+    <div class="aurora aurora-c"></div>
+    <div class="aurora aurora-d"></div>
+    <div class="particles">
+      <span class="particle p1"></span><span class="particle p2"></span>
+      <span class="particle p3"></span><span class="particle p4"></span>
+      <span class="particle p5"></span><span class="particle p6"></span>
+      <span class="particle p7"></span><span class="particle p8"></span>
+    </div>
+    <div class="scene-vignette"></div>
+  </div>
+
+  <div class="app" id="app">
+    <!-- ===================== header ===================== -->
+    <header class="topbar">
+      <div class="topbar-inner glass glass-edge">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><use href="#i-grad"/></svg>
+          </div>
+          <div class="brand-text">
+            <p class="greeting" id="greeting">Good Morning</p>
+            <p class="date-line" id="dateLine">—</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <div class="clock-pill glass-soft" aria-live="off">
+            <svg class="clock-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg>
+            <span id="clockTime">--:--</span>
+          </div>
+          <button class="icon-btn glass-btn" id="btnProfile" aria-label="Profile and settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sliders"/></svg>
+          </button>
+        </div>
+      </div>
+      <p class="app-title">College Timetable</p>
+    </header>
+
+    <!-- ===================== screens ===================== -->
+    <main class="screens" id="screens">
+      <section class="screen is-active" data-screen="home" id="screen-home" aria-label="Home dashboard"></section>
+      <section class="screen" data-screen="week" id="screen-week" aria-label="Weekly timetable"></section>
+      <section class="screen" data-screen="labs" id="screen-labs" aria-label="Laboratory schedule"></section>
+      <section class="screen" data-screen="alerts" id="screen-alerts" aria-label="Notification centre"></section>
+      <section class="screen" data-screen="settings" id="screen-settings" aria-label="Settings"></section>
+    </main>
+
+    <!-- ===================== bottom nav ===================== -->
+    <nav class="tabbar glass glass-edge" id="tabbar" aria-label="Main navigation">
+      <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+      <button class="tab is-active" data-tab="home" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span>
+      </button>
+      <button class="tab" data-tab="week">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg><span>Week</span>
+      </button>
+      <button class="tab" data-tab="labs">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flask"/></svg><span>Labs</span>
+      </button>
+      <button class="tab" data-tab="alerts">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg><span>Alerts</span>
+        <i class="tab-dot" id="alertsDot" hidden></i>
+      </button>
+      <button class="tab" data-tab="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sliders"/></svg><span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================== sheet (modal) ===================== -->
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+  <div class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <div class="sheet-grabber" aria-hidden="true"></div>
+    <header class="sheet-head">
+      <h2 id="sheetTitle">Details</h2>
+      <button class="icon-btn glass-btn" id="sheetClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </header>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+
+  <!-- ===================== toasts ===================== -->
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>
