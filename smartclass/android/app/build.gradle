@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Production web build lives at smartclass/dist (npm run build).
+def webDist = file("${projectDir}/../../dist")
+
+android {
+    namespace 'com.smartclass.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.smartclass.app"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.register('checkWebDist') {
+    doLast {
+        if (!webDist.isDirectory()) {
+            throw new GradleException(
+                "smartclass/dist is missing — run `npm run build` inside smartclass/ first.")
+        }
+    }
+}
+
+// Ship the production bundle (dist/ minus the zip + standalone duplicate) as assets.
+tasks.register('syncWebAssets', Copy) {
+    dependsOn 'checkWebDist'
+    from webDist
+    into layout.projectDirectory.dir('src/main/assets/web')
+    exclude 'smart-class.zip', 'smart-class-standalone.html'
+}
+
+tasks.named('preBuild').configure { dependsOn 'syncWebAssets' }

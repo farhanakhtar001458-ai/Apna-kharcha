@@ -46,7 +46,30 @@ npm test           # 33 unit tests for the schedule engine (node --test)
 npm run check      # syntax check of every module
 npm run icons      # regenerate the PWA PNG icons (pure-node PNG encoder)
 npm run smoke      # 36-check DOM smoke test of the source app   (needs jsdom)
-npm run smoke:dist # 6-check boot test of the production bundle  (needs jsdom)
+npm run smoke:dist # 9-check boot + bridge test of the built bundle (needs jsdom)
+```
+
+## Android APK via GitHub Actions
+
+`android/` is a minimal **WebView shell** that ships `dist/` as assets and
+exposes `window.SmartClassAndroid` — a JS bridge the reminder engine prefers, so
+deliveries become **real Android status-bar notifications** (POST_NOTIFICATIONS
+is requested on first launch; tapping one opens the app). State still lives in
+WebView `localStorage`, so the APK works fully offline.
+
+CI lives at `.github/workflows/smart-class.yml` and runs on every push:
+
+1. **web** — unit tests + production build, uploads the `smart-class-web` artifact
+2. **apk** — installs Gradle 8.9 + Android SDK (platform 34), runs
+   `gradle -p smartclass/android assembleDebug`, uploads the `smart-class-apk`
+   artifact (`app-debug.apk`)
+
+Local equivalent (needs JDK 17 + Android SDK):
+
+```sh
+npm run build                     # produce dist/ first (assets are synced from it)
+gradle -p android assembleDebug   # run from smartclass/
+# → android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 ## What's inside

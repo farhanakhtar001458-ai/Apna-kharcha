@@ -16,3 +16,4 @@ npm-debug.log*
 
 # Smart Class production build artifacts
 smartclass/dist/
+smartclass/android/app/src/main/assets/web/

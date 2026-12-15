@@ -43,11 +43,18 @@ export class ReminderEngine {
 
   /* --------------------------- permission ------------------------------- */
 
+  /** Native bridge present (Android wrapper) → notifications are the OS's. */
+  get bridge() {
+    return (typeof window !== 'undefined' && window.SmartClassAndroid) || null;
+  }
+
   get permission() {
+    if (this.bridge) return 'granted';
     return typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
   }
 
   async requestPermission() {
+    if (this.bridge) return 'granted';
     if (typeof Notification === 'undefined') {
       this.permissionNote = 'This browser does not support notifications.';
       this.onChange();
@@ -182,7 +189,12 @@ export class ReminderEngine {
       ? new URL('icons/icon-192.png', document.baseURI).href
       : '/icons/icon-192.png';
     try {
-      if (this.permission === 'granted') {
+      // 1) Android wrapper: real status-bar notification via the JS bridge.
+      if (this.bridge) {
+        delivered = this.bridge.notify(item.title, item.body) !== false;
+      }
+      // 2) Browser: service worker → Notification constructor.
+      if (!delivered && this.permission === 'granted') {
         if (this.swRegistration) {
           await this.swRegistration.showNotification(item.title, { ...opts, icon: iconUrl, badge: iconUrl });
           delivered = true;

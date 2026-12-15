@@ -19,6 +19,11 @@ const dom = await JSDOM.fromFile(path.join(DIST, 'index.html'), {
     });
     window.scrollTo = () => {};
     window.addEventListener('error', (e) => errors.push(`window.error: ${e.message || e.error}`));
+    // simulate the Android wrapper's JS bridge
+    window.SmartClassAndroid = {
+      notify(title, body) { window.__nativeNotified = { title, body }; return true; },
+      isAvailable() { return true; },
+    };
   },
 });
 
@@ -46,6 +51,16 @@ ok($('.screen[data-screen="week"]').classList.contains('is-active') && $$('#scre
 $('.tab[data-tab="alerts"]')?.click();
 await sleep(260);
 ok($('#screen-alerts').innerHTML.includes('REMINDER SETTINGS'), 'alerts screen renders from bundle');
+ok($('#screen-alerts').innerHTML.includes('Notifications are enabled'),
+  'bridge presence reported as granted');
+
+// native bridge delivery path (what the Android APK uses)
+$('[data-action="test-notif"]')?.click();
+await sleep(150);
+ok(dom.window.__nativeNotified && dom.window.__nativeNotified.title === 'Smart Class is live',
+  'test notification routed through the native bridge');
+ok($('#screen-alerts').innerHTML.includes('Smart Class is live'),
+  'notification logged in the Notification Center');
 
 await sleep(1200); // let the tick loop run
 

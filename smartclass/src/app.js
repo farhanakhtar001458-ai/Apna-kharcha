@@ -673,6 +673,7 @@ function tickLabs() {
 /* ----------------------------- ALERTS screen ----------------------------- */
 
 function permState() {
+  if (typeof window !== 'undefined' && window.SmartClassAndroid) return 'granted'; // Android wrapper
   if (typeof Notification === 'undefined') return 'unsupported';
   return Notification.permission; // default | granted | denied
 }
