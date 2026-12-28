@@ -18,6 +18,13 @@ import {
 } from './attendance-engine.js';
 import { AttendanceStore } from './attendance-store.js';
 
+const DEFAULT_SIRT_BOUNDARY = [
+  { lat: 23.2860, lng: 77.4572 },
+  { lat: 23.2860, lng: 77.4604 },
+  { lat: 23.2832, lng: 77.4604 },
+  { lat: 23.2832, lng: 77.4572 },
+];
+
 const SUBTABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'subjects', label: 'Subjects' },
@@ -220,10 +227,14 @@ export function createAttendanceScreen({ store, getContainer, toast }) {
         <textarea id="attPolyInput" class="att-textarea" rows="5" placeholder='[{"lat": ..., "lng": ...}] or GeoJSON Polygon'>${poly.vertices.length ? esc(JSON.stringify(poly.vertices, null, 2)) : ''}</textarea>
         <div class="att-actions-inline" style="margin-top:10px">
           <button class="btn att-mini-btn" id="attSavePoly">Save Boundary</button>
+          <button class="glass-btn att-mini-btn" id="attLoadDefaultPoly">Load Default SIRT Boundary</button>
           <button class="glass-btn att-mini-btn" id="attCheckFix">Check My Location</button>
           <button class="glass-btn att-mini-btn" id="attClearPoly">Clear</button>
         </div>
         <div id="attFixResult" class="att-card-sub" style="margin-top:8px"></div>
+        <div id="attSettingsWrap" class="att-actions-inline" style="display:none;margin-top:6px">
+          <button class="glass-btn att-mini-btn" id="attOpenSettings">Open App Settings</button>
+        </div>
       </div>
 
       <div class="glass att-card">
@@ -336,6 +347,15 @@ export function createAttendanceScreen({ store, getContainer, toast }) {
       toast?.(`Saved ${parsed.vertices.length} boundary points`, 'ok');
       render();
     });
+    el.querySelector('#attLoadDefaultPoly')?.addEventListener('click', () => {
+      attStore.setCampusPolygon(DEFAULT_SIRT_BOUNDARY);
+      toast?.('Loaded default SIRT Bhopal boundary (4 vertices)', 'ok');
+      render();
+    });
+    el.querySelector('#attOpenSettings')?.addEventListener('click', () => {
+      const bridge = nativeBridge();
+      if (typeof bridge?.openAppSettings === 'function') bridge.openAppSettings();
+    });
     el.querySelector('#attClearPoly')?.addEventListener('click', () => {
       attStore.clearCampusPolygon();
       toast?.('Campus boundary cleared', 'ok');
@@ -350,33 +370,101 @@ export function createAttendanceScreen({ store, getContainer, toast }) {
     });
     el.querySelector('#attCheckFix')?.addEventListener('click', () => {
       const out = el.querySelector('#attFixResult');
-      if (!navigator.geolocation) {
-        if (out) out.textContent = 'Geolocation unavailable on this device.';
-        return;
-      }
-      if (out) out.textContent = 'Requesting location…';
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const fix = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            accuracyM: pos.coords.accuracy,
-            isMock: false,
-            timestampMs: pos.timestamp || Date.now(),
-          };
-          const res = evaluateCampusFix(fix, attStore.campus.vertices, attStore.policy);
-          if (out) {
-            out.textContent = `${res.gpsResult} · ±${Math.round(fix.accuracyM)}m (${fix.lat.toFixed(5)}, ${fix.lng.toFixed(5)})`;
-          }
+      const settingsWrap = el.querySelector('#attSettingsWrap');
+      if (settingsWrap) settingsWrap.style.display = 'none';
+
+      const showFix = (fix, sourceLabel) => {
+        const res = evaluateCampusFix(fix, attStore.campus.vertices, attStore.policy);
+        if (out) {
           if (res.gpsResult === GPS_RESULT.NO_POLYGON) {
-            toast?.('Configure campus boundary first', 'err');
+            out.textContent = `Got location ±${Math.round(fix.accuracyM)}m (${fix.lat.toFixed(5)}, ${fix.lng.toFixed(5)}) via ${sourceLabel}, but campus boundary is not configured yet.`;
+          } else if (res.gpsResult === GPS_RESULT.LOW_ACCURACY) {
+            out.textContent = `Low accuracy: ±${Math.round(fix.accuracyM)}m exceeds policy limit (${attStore.policy.maxAccuracyMeters}m). Move near a window or outdoors.`;
+          } else if (res.gpsResult === GPS_RESULT.MOCK_DETECTED) {
+            out.textContent = 'Mock/spoofed location detected — marked UNVERIFIED.';
+          } else {
+            out.textContent = `${res.gpsResult} · ±${Math.round(fix.accuracyM)}m (${fix.lat.toFixed(5)}, ${fix.lng.toFixed(5)}) via ${sourceLabel} · Policy: dwell ${attStore.policy.minDwellMinutes}m, grace ${attStore.policy.gracePeriodMinutes}m, max ±${attStore.policy.maxAccuracyMeters}m`;
           }
-        },
-        (err) => {
-          if (out) out.textContent = `Location error: ${err.message || 'Permission denied'}`;
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
-      );
+        }
+        if (res.gpsResult === GPS_RESULT.NO_POLYGON) {
+          toast?.('Configure campus boundary first', 'err');
+        }
+      };
+
+      const browserFallback = () => {
+        if (!navigator.geolocation) {
+          if (out) out.textContent = 'Geolocation unavailable on this device.';
+          return;
+        }
+        if (out) out.textContent = 'Requesting high-accuracy GPS…';
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            showFix({
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              accuracyM: pos.coords.accuracy,
+              isMock: false,
+              timestampMs: pos.timestamp || Date.now(),
+            }, 'WebView GPS');
+          },
+          (err) => {
+            if (err.code === 1) {
+              if (out) out.textContent = 'App location permission denied. Grant Location permission in App Settings.';
+              if (settingsWrap) settingsWrap.style.display = 'flex';
+            } else if (err.code === 2) {
+              if (out) out.textContent = 'Device GPS / Location appears to be turned off or unavailable.';
+            } else if (err.code === 3) {
+              if (out) out.textContent = 'Location request timed out. Try again outdoors with GPS on.';
+            } else if (out) {
+              out.textContent = `Location error: ${err.message || 'Unable to fetch GPS'}`;
+            }
+          },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
+        );
+      };
+
+      const bridge = nativeBridge();
+      if (bridge && typeof bridge.getCurrentLocation === 'function') {
+        if (typeof bridge.hasLocationPermission === 'function' && !bridge.hasLocationPermission()) {
+          if (out) out.textContent = 'Requesting Android location permission…';
+          if (settingsWrap) settingsWrap.style.display = 'flex';
+          window.__smartClassLocationPermissionResult = (granted) => {
+            if (granted) {
+              if (settingsWrap) settingsWrap.style.display = 'none';
+              el.querySelector('#attCheckFix')?.click();
+            } else if (out) {
+              out.textContent = 'App location permission denied. Tap "Open App Settings" to allow Location.';
+            }
+          };
+          bridge.requestLocationPermission?.();
+          return;
+        }
+
+        try {
+          const nativeRes = JSON.parse(bridge.getCurrentLocation());
+          if (nativeRes?.ok) {
+            showFix(nativeRes, `Native ${nativeRes.provider || 'GPS'}`);
+            return;
+          }
+          if (nativeRes?.error === 'PERMISSION_DENIED') {
+            if (out) out.textContent = 'App location permission denied. Tap "Open App Settings" to allow Location.';
+            if (settingsWrap) settingsWrap.style.display = 'flex';
+            return;
+          }
+          if (nativeRes?.error === 'GPS_DISABLED') {
+            if (out) out.textContent = 'Device GPS / Location is turned off. Please turn on Location.';
+            return;
+          }
+          // TIMEOUT (no cached fix yet) -> fall back to active browser GPS request
+          browserFallback();
+          return;
+        } catch {
+          browserFallback();
+          return;
+        }
+      }
+
+      browserFallback();
     });
   }
 
