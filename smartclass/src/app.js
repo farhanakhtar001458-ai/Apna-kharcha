@@ -9,6 +9,7 @@ import { DAY_KEYS, DAY_LABELS, DAY_SHORT, PERIOD_TYPES, TYPE_META, CLASS_TYPES, 
 import * as E from './engine.js';
 import { Store } from './store.js';
 import { ReminderEngine } from './reminders.js';
+import { createAttendanceScreen } from './attendance-ui.js';
 
 /* ------------------------------- utilities ------------------------------- */
 
@@ -1138,6 +1139,11 @@ function bumpData() {
 /* ------------------------------ navigation -------------------------------- */
 
 const SCREENS = {
+  attendance: createAttendanceScreen({
+    store,
+    getContainer: () => $('#screen-attendance'),
+    toast: (msg, kind) => showToast(msg, kind),
+  }),
   home: { render: renderHome, tick: tickHome },
   week: { render: renderWeek, tick: tickWeek },
   labs: { render: renderLabs, tick: tickLabs },
