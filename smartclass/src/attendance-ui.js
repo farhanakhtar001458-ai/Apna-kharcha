@@ -67,10 +67,10 @@ export function createAttendanceScreen({ store, getContainer, toast }) {
     const subjects = subjectSummary(store.timetable, records).slice(0, 5);
 
     return `
-      <div class="glass glass-edge hero-card">
-        <div class="hero-kicker">CAMPUS PRESENCE · SIRT BHOPAL</div>
+      <div class="glass glass-edge att-hero">
+        <div class="att-hero-kicker">Campus Presence · SIRT Bhopal</div>
         <div class="att-big-pct">${stats.percentage}%</div>
-        <div class="hero-sub">
+        <div class="att-hero-sub">
           Overall attendance · ${stats.present} present · ${stats.absent} absent · ${stats.unverified} unverified
         </div>
         <div class="att-disclaimer">
@@ -78,11 +78,11 @@ export function createAttendanceScreen({ store, getContainer, toast }) {
         </div>
       </div>
 
-      <div class="stats-grid">
-        <div class="glass-soft stat"><div class="stat-val">${today.length}</div><div class="stat-lbl">Today</div></div>
-        <div class="glass-soft stat"><div class="stat-val">${todayPresent}</div><div class="stat-lbl">Attended</div></div>
-        <div class="glass-soft stat"><div class="stat-val">${todayAbsent}</div><div class="stat-lbl">Missed</div></div>
-        <div class="glass-soft stat"><div class="stat-val">${mRep.percentage}%</div><div class="stat-lbl">Month</div></div>
+      <div class="att-stats-grid">
+        <div class="glass-soft att-stat"><div class="att-stat-val">${today.length}</div><div class="att-stat-lbl">Today's classes</div></div>
+        <div class="glass-soft att-stat"><div class="att-stat-val">${todayPresent}</div><div class="att-stat-lbl">Attended</div></div>
+        <div class="glass-soft att-stat"><div class="att-stat-val">${todayAbsent}</div><div class="att-stat-lbl">Missed</div></div>
+        <div class="glass-soft att-stat"><div class="att-stat-val">${mRep.percentage}%</div><div class="att-stat-lbl">Monthly</div></div>
       </div>
 
       <div class="glass att-card">
